@@ -9,9 +9,9 @@ import { StudentForm } from '../components/StudentCard'
 // eslint-disable-next-line react-refresh/only-export-components
 export const STAGES: { key: LeadStage; label: string; color: string }[] = [
   { key: 'new', label: 'Yangi ariza', color: '#0ea5e9' },
-  { key: 'meeting', label: 'Suhbat', color: '#7c6dff' },
-  { key: 'test', label: 'Kirish testi', color: '#f59e0b' },
-  { key: 'contract', label: 'Shartnoma', color: '#22c55e' },
+  { key: 'meeting', label: 'Suhbat', color: '#14b8a6' },
+  { key: 'test', label: 'Kirish testi', color: '#f6cb16' },
+  { key: 'contract', label: 'Shartnoma', color: '#2eb43f' },
   { key: 'lost', label: 'Rad etildi', color: '#64748b' },
 ]
 const SOURCES: LeadSource[] = ['Instagram', 'Telegram', 'Tavsiya', 'Sayt', 'Banner']

@@ -127,7 +127,7 @@ export const avg = (gs: Grade[]) => (gs.length ? gs.reduce((a, g) => a + g.value
 export const avgLabel = (v: number) => (v ? v.toFixed(1).replace('.', ',') : '—')
 
 export const gradeColor = (v: number) =>
-  v >= 4.5 ? 'var(--green)' : v >= 3.5 ? 'var(--accent-2)' : v >= 3 ? 'var(--amber)' : v > 0 ? 'var(--red)' : 'var(--text-3)'
+  v >= 4.5 ? 'var(--green)' : v >= 3.5 ? 'var(--blue)' : v >= 3 ? 'var(--amber)' : v > 0 ? 'var(--red)' : 'var(--text-3)'
 
 export interface Risk {
   studentId: string
@@ -173,5 +173,5 @@ export const makeMessage = (studentId: string, kind: Message['kind'], text: stri
   id: uid(), date: today(), time: nowTime(), studentId, kind, text,
 })
 
-export const AVA_COLORS = ['#7c6dff', '#0ea5e9', '#22c55e', '#f59e0b', '#ec4899', '#14b8a6', '#f97316', '#8b5cf6']
+export const AVA_COLORS = ['#2eb43f', '#0ea5e9', '#14b8a6', '#f6cb16', '#ec4899', '#22c55e', '#f97316', '#38bdf8']
 export const avaColor = (id: string) => AVA_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_COLORS.length]

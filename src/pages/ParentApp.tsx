@@ -109,7 +109,7 @@ export function ParentApp() {
               <div className="mini">
                 {tab === 'home' && (
                   <>
-                    <div className="mini-card" style={{ background: 'linear-gradient(135deg,#5b4bff,#22d3ee)', color: '#fff' }}>
+                    <div className="mini-card" style={{ background: 'linear-gradient(135deg,#123f37,#1f8a33 70%,#2eb43f)', color: '#fff' }}>
                       <div style={{ opacity: 0.85, fontSize: 12 }}>{cls?.name} sinf</div>
                       <div style={{ fontSize: 20, fontWeight: 700 }}>{fullName(s)}</div>
                       <div style={{ display: 'flex', gap: 18, marginTop: 10 }}>
@@ -150,7 +150,7 @@ export function ParentApp() {
                       <div style={{ fontSize: 22, fontWeight: 700 }}>{fmt(monthlyDue(s))}</div>
                       <div style={{ marginTop: 6, color: bal < 0 ? '#e11d48' : '#059669', fontWeight: 600 }}>{bal < 0 ? `Qarz: ${fmt(-bal)}` : 'Qarz yo\'q'}</div>
                       {bal < 0 && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginTop: 12 }}>
-                        {['Payme', 'Click', 'Uzum'].map((m) => <button key={m} onClick={() => toast(`${m} orqali to'lash (demo)`)} style={{ border: 0, borderRadius: 10, padding: 10, background: '#5b4bff', color: '#fff', fontWeight: 600 }}>{m}</button>)}
+                        {['Payme', 'Click', 'Uzum'].map((m) => <button key={m} onClick={() => toast(`${m} orqali to'lash (demo)`)} style={{ border: 0, borderRadius: 10, padding: 10, background: '#2eb43f', color: '#fff', fontWeight: 600 }}>{m}</button>)}
                       </div>}
                     </div>
                     <div className="mini-card">

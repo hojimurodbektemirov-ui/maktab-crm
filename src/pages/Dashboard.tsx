@@ -76,7 +76,7 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
         <div className="card glass kpi">
           <div className="kpi-top"><span>{monthLabel(cm)} tushumi</span><span className="kpi-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)' }}><Wallet size={18} /></span></div>
           <div className="kpi-value">{fmt(incomeAnim, { compact: true })}</div>
-          <Progress value={pct(monthIncome, monthExpected)} color="var(--accent)" />
+          <Progress value={pct(monthIncome, monthExpected)} color="var(--brand-yellow)" />
           <div className="kpi-foot">Rejaning {pct(monthIncome, monthExpected)}% · {fmt(monthExpected, { compact: true })} kutilmoqda</div>
         </div>
         <div className="card glass kpi">
@@ -86,7 +86,7 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
         </div>
       </div>
 
-      <div className="card glass" style={{ display: 'flex', gap: 14, alignItems: 'center', background: 'linear-gradient(135deg, rgba(124,109,255,0.18), rgba(34,211,238,0.08)), var(--glass)' }}>
+      <div className="card glass" style={{ display: 'flex', gap: 14, alignItems: 'center', background: 'linear-gradient(135deg, rgba(46,180,63,0.2), rgba(246,203,22,0.08)), var(--glass)' }}>
         <span className="kpi-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)', flex: 'none' }}><Sparkles size={18} /></span>
         <div className="grow"><b>AI yordamchi</b><div className="muted">{insight}</div></div>
         {risks.length > 0 && <button className="btn sm hide-sm" onClick={() => go('students')}>Ko'rish</button>}
@@ -95,8 +95,8 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
       <div className="grid cols-2">
         <div className="card glass">
           <div className="card-head"><div><h3>Tushum va reja</h3><div className="sub">O'quv yili boshidan, oylar bo'yicha</div></div></div>
-          <BarChart labels={months.map((m) => monthLabel(m, true))} series={[{ name: 'Kutilgan', color: 'rgba(148,163,184,0.45)', values: expected }, { name: 'Tushgan', color: '#7c6dff', values: income }]} />
-          <div className="legend" style={{ marginTop: 10 }}><span><i style={{ background: 'rgba(148,163,184,0.6)' }} />Kutilgan</span><span><i style={{ background: '#7c6dff' }} />Tushgan</span></div>
+          <BarChart labels={months.map((m) => monthLabel(m, true))} series={[{ name: 'Kutilgan', color: 'rgba(148,163,184,0.45)', values: expected }, { name: 'Tushgan', color: '#2eb43f', values: income }]} />
+          <div className="legend" style={{ marginTop: 10 }}><span><i style={{ background: 'rgba(148,163,184,0.6)' }} />Kutilgan</span><span><i style={{ background: '#2eb43f' }} />Tushgan</span></div>
         </div>
         <div className="card glass">
           <div className="card-head"><div><h3>Xavf ostidagi o'quvchilar</h3><div className="sub">Davomat, baho va to'lov signallari</div></div><span className="chip red">{risks.length}</span></div>

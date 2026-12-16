@@ -1,6 +1,6 @@
 # MaktabOS — xususiy maktab uchun CRM (prototip)
 
-Xususiy maktablar va o'quv markazlari uchun CRM va maktab boshqaruv tizimining ishlaydigan prototipi. Veracross, PowerSchool, Classe365 kabi tizimlardagi "bitta o'quvchi yozuvi" g'oyasi asosida qurilgan, interfeys o'zbek tilida, uslub — "liquid glass".
+Xususiy maktablar va o'quv markazlari uchun CRM va maktab boshqaruv tizimining ishlaydigan prototipi. Veracross, PowerSchool, Classe365 kabi tizimlardagi "bitta o'quvchi yozuvi" g'oyasi asosida qurilgan, interfeys o'zbek tilida, uslub — "liquid glass", ranglar va shrift (Krub) Zafar International School brendbuki asosida.
 
 Jonli sayt: https://hojimurodbektemirov-ui.github.io/maktab-crm/ (har bir `main` push'da avtomatik yangilanadi)
 

@@ -8,7 +8,7 @@ import { Modal, MoneyInput, Tabs } from '../components/ui'
 import { Avatar, StudentCard } from '../components/StudentCard'
 
 const METHODS: PayMethod[] = ['Payme', 'Click', 'Uzum', 'Naqd', 'Bank']
-const METHOD_COLORS: Record<PayMethod, string> = { Payme: '#0ea5e9', Click: '#7c6dff', Uzum: '#a855f7', Naqd: '#22c55e', Bank: '#f59e0b' }
+const METHOD_COLORS: Record<PayMethod, string> = { Payme: '#0ea5e9', Click: '#14b8a6', Uzum: '#a855f7', Naqd: '#2eb43f', Bank: '#f6cb16' }
 type View = 'debtors' | 'history'
 
 export function Payments() {

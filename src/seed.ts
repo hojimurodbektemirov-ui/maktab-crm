@@ -14,7 +14,7 @@ export function defaultSettings(): Settings {
   const d = new Date()
   const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1
   return {
-    schoolName: 'Namuna xususiy maktabi',
+    schoolName: 'Zafar International School',
     userName: 'Direktor',
     theme: 'dark',
     sidebarCollapsed: false,
