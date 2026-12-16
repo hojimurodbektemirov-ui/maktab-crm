@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, Settings } from './types'
 import { demoData, emptyData } from './seed'
+import { applyAppearance } from './appearance'
 
 const KEY = 'maktab-crm:v1'
 
@@ -44,9 +45,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [data])
 
+  const st = data.settings
   useEffect(() => {
-    document.documentElement.dataset.theme = data.settings.theme
-  }, [data.settings.theme])
+    applyAppearance(st)
+    if (st.theme !== 'system') return
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const on = () => applyAppearance(st)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [st])
 
   const update = useCallback((fn: Updater) => {
     setData((prev) => {

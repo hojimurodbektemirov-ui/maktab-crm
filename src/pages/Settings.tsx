@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { Download, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { Download, Monitor, Moon, PanelLeft, PanelTop, Plus, RotateCcw, Sun, Trash2, Upload } from 'lucide-react'
+import { GLASSES, PALETTES, paletteOf } from '../appearance'
 import { useStore } from '../store'
 import type { AppData, Role } from '../types'
 import { download, monthLabel } from '../utils'
 import { demoData, emptyData } from '../seed'
-import { Modal, Tabs, Toggle } from '../components/ui'
+import { Modal, Tabs } from '../components/ui'
 
 export function Settings() {
   const { data, setSettings, replace, toast } = useStore()
@@ -29,6 +30,68 @@ export function Settings() {
 
   return (
     <div className="grid cols-2-eq page" style={{ alignItems: 'start' }}>
+      <div className="card glass appear-card" style={{ gridColumn: '1 / -1' }}>
+        <div className="card-head"><div><h3>Ko'rinish</h3><div className="sub">Jonli qayta bezang — tanlov shu qurilmada saqlanadi</div></div></div>
+        <div className="appear-grid">
+          <div>
+            <div className="appear-row">
+              <div><b>Mavzu</b><span>Kunduzgi, tungi yoki tizimga moslashgan</span></div>
+              <div className="opt-grid">
+                {([['light', 'Kunduzgi', Sun], ['dark', 'Tungi', Moon], ['system', 'Tizim', Monitor]] as const).map(([k, l, I]) => (
+                  <button key={k} className={`pal-opt ${s.theme === k ? 'on' : ''}`} onClick={() => setSettings({ theme: k })} aria-pressed={s.theme === k}><I size={16} style={{ marginLeft: 4 }} /> {l}</button>
+                ))}
+              </div>
+            </div>
+            <div className="appear-row">
+              <div><b>Shisha</b><span>Panellar qanday shishadan bo'lsin</span></div>
+              <div className="opt-grid">
+                {GLASSES.map((g) => (
+                  <button key={g.key} className={`glass-opt ${s.glass === g.key ? 'on' : ''}`} onClick={() => setSettings({ glass: g.key })} aria-pressed={s.glass === g.key} title={g.hint}>
+                    <span className={`glass-swatch ${g.key}`}><i /></span>{g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="appear-row">
+              <div><b>Palitra</b><span>Zafar — maktab brendi</span></div>
+              <div className="opt-grid">
+                {PALETTES.map((p) => (
+                  <button key={p.key} className={`pal-opt ${s.palette === p.key && !s.accent ? 'on' : ''}`} onClick={() => setSettings({ palette: p.key, accent: undefined })} aria-pressed={s.palette === p.key}>
+                    <span className="pal-dots"><i style={{ background: p.primary }} /><i style={{ background: p.secondary }} /></span>{p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="appear-row">
+              <div><b>Asosiy rang</b><span>Istalgan rangni tanlang</span></div>
+              <div className="color-input">
+                <input type="color" value={s.accent || paletteOf(s).primary} onChange={(e) => setSettings({ accent: e.target.value })} aria-label="Asosiy rang" />
+                <code className="mono">{(s.accent || paletteOf(s).primary).toUpperCase()}</code>
+                {s.accent && <button className="btn ghost sm" onClick={() => setSettings({ accent: undefined })}><RotateCcw size={14} /> Palitraga qaytarish</button>}
+              </div>
+            </div>
+            <div className="appear-row">
+              <div><b>Menyu joylashuvi</b><span>Tepada (yangi) yoki chap panelda</span></div>
+              <div className="opt-grid">
+                <button className={`pal-opt ${s.layout !== 'side' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'top' })}><PanelTop size={16} style={{ marginLeft: 4 }} /> Tepada</button>
+                <button className={`pal-opt ${s.layout === 'side' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'side' })}><PanelLeft size={16} style={{ marginLeft: 4 }} /> Chapda</button>
+              </div>
+            </div>
+          </div>
+          <div className="preview glass" aria-label="Jonli ko'rinish">
+            <div className="small faint">Jonli ko'rinish</div>
+            <div className="row" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+              <div><div className="faint small">Dekabr tushumi</div><b style={{ fontSize: 24, letterSpacing: '-0.02em' }}>412,8 mln</b></div>
+              <span className="chip green">+12%</span>
+            </div>
+            <div className="preview-bars" key={s.palette + s.accent}>
+              {[42, 58, 47, 66, 52, 88, 61, 70].map((h, i) => <i key={i} className={i === 5 ? 'hi' : ''} style={{ height: `${h}%`, animationDelay: `${i * 50}ms` }} />)}
+            </div>
+            <button className="btn primary" style={{ width: '100%' }}><Plus size={16} /> Yangi o'quvchi</button>
+          </div>
+        </div>
+      </div>
+
       <div className="stack">
         <div className="card glass">
           <div className="card-head"><h3>Maktab</h3></div>
@@ -49,12 +112,6 @@ export function Settings() {
               </label>
             )}
             <div className="small faint">Har bir rol faqat o'ziga kerakli bo'limlarni ko'radi. O'qituvchi to'lov va qabulni ko'rmaydi, ota-ona faqat o'z farzandini ko'radi.</div>
-          </div>
-        </div>
-        <div className="card glass">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div><b>Tungi rejim</b><div className="small faint">Liquid glass qorong'i mavzu</div></div>
-            <Toggle on={s.theme === 'dark'} onChange={(v) => setSettings({ theme: v ? 'dark' : 'light' })} label="Tungi rejim" />
           </div>
         </div>
       </div>

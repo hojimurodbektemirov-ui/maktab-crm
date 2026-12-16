@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  BookOpenCheck, CalendarDays, ChevronLeft, CircleCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Menu, Moon,
-  School, Settings as Cog, Smartphone, Sun, UserPlus, Users, Wallet, type LucideIcon,
+  AlertTriangle, BookOpenCheck, CalendarDays, Check, ChevronLeft, CircleCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Menu, Monitor, Moon,
+  Palette, School, Search, Settings as Cog, Smartphone, Sun, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { StoreProvider, useStore } from './store'
-import type { Page, Role } from './types'
+import type { Page, Role, Student } from './types'
 import { useLiquidPill } from './components/ui'
 import { Dashboard } from './pages/Dashboard'
 import { Leads } from './pages/Leads'
@@ -16,20 +16,23 @@ import { Grades } from './pages/Grades'
 import { Payments } from './pages/Payments'
 import { ParentApp } from './pages/ParentApp'
 import { Settings } from './pages/Settings'
-import { balance, findRisks, MONTHS } from './utils'
+import { attKey, balance, findRisks, MONTHS, pct, today } from './utils'
+import { resolveTheme } from './appearance'
+import { CommandPalette } from './components/CommandPalette'
+import { StudentCard, StudentForm } from './components/StudentCard'
 
-interface NavItem { section?: string; key: Page; label: string; icon: LucideIcon; sub: string; roles: Role[] }
+interface NavItem { section?: string; key: Page; label: string; short?: string; icon: LucideIcon; sub: string; roles: Role[] }
 
 const NAV: NavItem[] = [
-  { section: 'Asosiy', key: 'dashboard', label: 'Boshqaruv paneli', icon: LayoutDashboard, sub: 'Maktab holati bir qarashda', roles: ['director'] },
+  { section: 'Asosiy', key: 'dashboard', label: 'Boshqaruv paneli', short: 'Panel', icon: LayoutDashboard, sub: 'Maktab holati bir qarashda', roles: ['director'] },
   { key: 'leads', label: 'Qabul', icon: UserPlus, sub: 'Arizalar va qabul voronkasi', roles: ['director'] },
   { key: 'students', label: "O'quvchilar", icon: Users, sub: "Har bir o'quvchining to'liq kartasi", roles: ['director', 'teacher'] },
   { key: 'classes', label: 'Sinflar', icon: School, sub: "Sinflar, rahbarlar va ko'rsatkichlar", roles: ['director', 'teacher'] },
-  { section: "O'quv jarayoni", key: 'schedule', label: 'Dars jadvali', icon: CalendarDays, sub: "Haftalik jadval va to'qnashuvlar", roles: ['director', 'teacher'] },
+  { section: "O'quv jarayoni", key: 'schedule', label: 'Dars jadvali', short: 'Jadval', icon: CalendarDays, sub: "Haftalik jadval va to'qnashuvlar", roles: ['director', 'teacher'] },
   { key: 'attendance', label: 'Davomat', icon: ClipboardCheck, sub: 'Belgilang, ota-onaga xabar avtomatik ketadi', roles: ['director', 'teacher'] },
   { key: 'grades', label: 'Baholar', icon: BookOpenCheck, sub: 'Elektron jurnal va reyting', roles: ['director', 'teacher'] },
   { section: 'Moliya', key: 'payments', label: "To'lovlar", icon: Wallet, sub: 'Kontraktlar, tushum va qarzdorlik', roles: ['director'] },
-  { section: 'Ota-ona', key: 'parent', label: 'Ota-ona ilovasi', icon: Smartphone, sub: 'Telegram Mini App ko\'rinishi', roles: ['director', 'teacher', 'parent'] },
+  { section: 'Ota-ona', key: 'parent', label: 'Ota-ona ilovasi', short: 'Ota-ona', icon: Smartphone, sub: 'Telegram Mini App ko\'rinishi', roles: ['director', 'teacher', 'parent'] },
   { key: 'settings', label: 'Sozlamalar', icon: Cog, sub: 'Maktab, rollar va zaxira nusxa', roles: ['director', 'teacher', 'parent'] },
 ]
 
@@ -46,6 +49,8 @@ function greeting() {
   return h < 5 ? 'Xayrli tun' : h < 12 ? 'Xayrli tong' : h < 18 ? 'Xayrli kun' : 'Xayrli kech'
 }
 
+interface Chip { icon: LucideIcon; value: string | number; label: string; to?: Page; tone?: string }
+
 function Shell() {
   const { data, setSettings, toastMsg } = useStore()
   const s = data.settings
@@ -54,8 +59,16 @@ function Shell() {
   const initial = (location.hash.slice(1) as Page) || HOME[s.role]
   const [page, setPage] = useState<Page>(allowed(initial) ? initial : HOME[s.role])
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [cmdk, setCmdk] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [card, setCard] = useState<Student | null>(null)
+  const [newStudent, setNewStudent] = useState(false)
   const navRef = useRef<HTMLElement>(null)
+  const tnavRef = useRef<HTMLElement>(null)
   const pill = useLiquidPill(navRef, page + s.role)
+  const tpill = useLiquidPill(tnavRef, page + s.role, 'x')
+  const top = s.layout !== 'side'
+  const dark = resolveTheme(s) === 'dark'
 
   useEffect(() => {
     const onHash = () => setPage((location.hash.slice(1) as Page) || HOME[s.role])
@@ -70,20 +83,34 @@ function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCmdk((v) => !v); return }
       const el = e.target as HTMLElement
       if (el.closest('input, textarea, select, [role=dialog]') || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === '/') { e.preventDefault(); setCmdk(true) }
       if (e.key === '[') setSettings({ sidebarCollapsed: !s.sidebarCollapsed })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [s.sidebarCollapsed, setSettings])
 
-  function go(p: Page) {
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.me-wrap')) setMenu(false) }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [menu])
+
+  const go = useCallback((p: Page) => {
     setPage(p)
     history.replaceState(null, '', `#${p}`)
     setMobileOpen(false)
+    setMenu(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  }, [])
+  const openStudent = useCallback((st: Student) => setCard(st), [])
+  const cycleTheme = () => setSettings({ theme: s.theme === 'dark' ? 'light' : s.theme === 'light' ? 'system' : 'dark' })
+  const ThemeIcon = s.theme === 'system' ? Monitor : dark ? Moon : Sun
+  const themeLabel = s.theme === 'system' ? 'Tizim mavzusi' : dark ? 'Tungi rejim' : 'Kunduzgi rejim'
 
   const newLeads = data.leads.filter((l) => l.stage === 'new').length
   const debtors = data.students.filter((st) => balance(st, data) < 0).length
@@ -93,8 +120,37 @@ function Shell() {
   const who = s.role === 'teacher' ? data.teachers.find((t) => t.id === s.teacherId)?.name : s.role === 'parent' ? (() => { const st = data.students.find((x) => x.id === s.parentStudentId); return st?.parentName })() : s.userName
   const name = who || ROLE_LABEL[s.role]
 
+  // Sahifa sarlavhasidagi jonli ko'rsatkichlar
+  const t = today()
+  const marked = data.students.filter((st) => data.attendance[attKey(t, st.id)])
+  const present = marked.filter((st) => data.attendance[attKey(t, st.id)] !== 'absent').length
+  const chips: Chip[] = s.role === 'parent' ? [] : [
+    { icon: Users, value: data.students.length, label: "o'quvchi", to: 'students' },
+    { icon: ClipboardCheck, value: marked.length ? `${pct(present, marked.length)}%` : '—', label: 'bugungi davomat', to: 'attendance' },
+    ...(s.role === 'director' ? [
+      { icon: Wallet, value: debtors, label: 'qarzdor', to: 'payments' as Page },
+      { icon: UserPlus, value: newLeads, label: 'yangi ariza', to: 'leads' as Page },
+    ] : []),
+    { icon: AlertTriangle, value: risks, label: 'xavf signali', to: s.role === 'director' ? 'dashboard' : 'students', tone: risks ? 'warn' : undefined },
+  ]
+
+  const title = page === 'dashboard' ? <>{greeting()},<br />{s.userName || 'direktor'}</> : current.label
+  const sub = page === 'dashboard' ? `${s.schoolName} · ${todayLong()}` : current.sub
+  const topPages = nav.filter((n) => n.key !== 'settings' && (n.key !== 'parent' || s.role === 'parent'))
+
+  const rail: { icon: LucideIcon; label: string; run: () => void; show: boolean }[] = [
+    { icon: Search, label: 'Qidirish  (Ctrl+K)', run: () => setCmdk(true), show: true },
+    { icon: UserPlus, label: "Yangi o'quvchi", run: () => setNewStudent(true), show: s.role === 'director' },
+    { icon: ClipboardCheck, label: 'Davomat qilish', run: () => go('attendance'), show: s.role !== 'parent' },
+    { icon: BookOpenCheck, label: 'Baho qo\'yish', run: () => go('grades'), show: s.role !== 'parent' },
+    { icon: Wallet, label: "To'lov qabul qilish", run: () => go('payments'), show: s.role === 'director' },
+    { icon: Smartphone, label: 'Ota-ona ilovasi', run: () => go('parent'), show: true },
+    { icon: Palette, label: "Ko'rinishni sozlash", run: () => go('settings'), show: true },
+  ]
+
   return (
-    <div className={`app ${s.sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+    <div className={`app ${top ? 'layout-top' : ''} ${s.sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+      <div className="scene" aria-hidden />
       <div className="aurora"><span /><span /><span /></div>
       <div className="grain" />
       {mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)} />}
@@ -124,9 +180,9 @@ function Shell() {
               <button key={r} role="radio" aria-checked={s.role === r} className={s.role === r ? 'on' : ''} onClick={() => setSettings({ role: r })}>{ROLE_LABEL[r]}</button>
             ))}
           </div>
-          <button className="nav-item" onClick={() => setSettings({ theme: s.theme === 'dark' ? 'light' : 'dark' })}>
-            {s.theme === 'dark' ? <Sun /> : <Moon />}
-            <span className="fade-label">{s.theme === 'dark' ? 'Kunduzgi rejim' : 'Tungi rejim'}</span>
+          <button className="nav-item" onClick={cycleTheme}>
+            <ThemeIcon />
+            <span className="fade-label">{themeLabel}</span>
           </button>
           <div className="profile">
             <span className="avatar">{name[0]?.toUpperCase()}</span>
@@ -135,13 +191,70 @@ function Shell() {
         </div>
       </aside>
 
+      <header className="topnav glass">
+        <div className="brand">
+          <div className="brand-logo"><GraduationCap size={22} /></div>
+          <div className="hide-md"><b>MaktabOS</b><small className="ellipsis faint">{s.schoolName}</small></div>
+        </div>
+        <nav className="tnav" ref={tnavRef} aria-label="Bo'limlar">
+          <div className="liquid-pill" style={tpill} />
+          {topPages.map((n) => (
+            <button key={n.key} data-key={n.key + s.role} className={page === n.key ? 'active' : ''} onClick={() => go(n.key)} aria-current={page === n.key ? 'page' : undefined}>
+              <n.icon />{n.short ?? n.label}
+              {!!badges[n.key] && <span className="badge">{badges[n.key]}</span>}
+            </button>
+          ))}
+        </nav>
+        <button className="round-btn" onClick={() => setCmdk(true)} aria-label="Qidirish" title="Qidirish (Ctrl+K)"><Search /></button>
+        <button className={`round-btn ${page === 'parent' ? 'on' : ''}`} onClick={() => go('parent')} aria-label="Ota-ona ilovasi" title="Ota-ona ilovasi"><Smartphone />{s.role === 'director' && risks > 0 && <span className="dot" />}</button>
+        <button className="round-btn" onClick={cycleTheme} aria-label={themeLabel} title={`${themeLabel} — almashtirish`}><ThemeIcon /></button>
+        <button className={`round-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} aria-label="Sozlamalar" title="Sozlamalar"><Cog /></button>
+        <div className="me-wrap" style={{ position: 'relative' }}>
+          <button className="me-btn" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>
+            <span className="avatar">{name[0]?.toUpperCase()}</span>
+            <span className="hide-md" style={{ textAlign: 'left', lineHeight: 1.15 }}><b className="ellipsis" style={{ display: 'block', maxWidth: 120, fontSize: 13 }}>{name}</b><small className="faint">{ROLE_LABEL[s.role]}</small></span>
+          </button>
+          {menu && (
+            <div className="menu-pop glass" role="menu">
+              <div className="small faint" style={{ padding: '6px 10px' }}>Rolni almashtirish (demo)</div>
+              {(['director', 'teacher', 'parent'] as Role[]).map((r) => (
+                <button key={r} role="menuitemradio" aria-checked={s.role === r} className={s.role === r ? 'on' : ''} onClick={() => { setSettings({ role: r }); setMenu(false) }}>
+                  {r === 'director' ? <School size={17} /> : r === 'teacher' ? <BookOpenCheck size={17} /> : <Smartphone size={17} />}
+                  <span style={{ flex: 1 }}>{ROLE_LABEL[r]}</span>{s.role === r && <Check size={16} />}
+                </button>
+              ))}
+              <hr />
+              <button role="menuitem" onClick={() => go('settings')}><Palette size={17} /> Ko'rinish va sozlamalar</button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="rail glass" aria-label="Tezkor amallar">
+        {rail.filter((r) => r.show).map((r) => (
+          <button key={r.label} className="round-btn" onClick={r.run} aria-label={r.label}>
+            <r.icon /><span className="rail-tip">{r.label}</span>
+          </button>
+        ))}
+      </div>
+
       <main className="main">
-        <header className="topbar">
+        <header className="page-head" key={'h' + page + s.role}>
           <button className="icon-btn menu-btn" onClick={() => setMobileOpen(true)} aria-label="Menyu"><Menu /></button>
-          <div>
-            <h1>{page === 'dashboard' ? `${greeting()}, ${s.userName || 'direktor'}` : current.label}</h1>
-            <p className="hide-sm">{page === 'dashboard' ? `${s.schoolName} · ${todayLong()}` : current.sub}</p>
+          <div className="page-title">
+            <h1>{title}</h1>
+            <p className="hide-sm">{sub}</p>
           </div>
+          {chips.length > 0 && (
+            <div className="stat-chips">
+              {chips.map((c) => (
+                <button key={c.label} className={`stat-chip ${c.tone ?? ''}`} onClick={() => c.to && go(c.to)} title={`${c.label} — ochish`}>
+                  <span className="ic"><c.icon /></span>
+                  <span><b>{c.value}</b><span>{c.label}</span></span>
+                </button>
+              ))}
+            </div>
+          )}
         </header>
 
         <div key={page + s.role}>
@@ -158,6 +271,9 @@ function Shell() {
         </div>
       </main>
 
+      {cmdk && <CommandPalette pages={nav} go={go} openStudent={openStudent} onClose={() => setCmdk(false)} />}
+      {card && <StudentCard student={card} onClose={() => setCard(null)} />}
+      {newStudent && <StudentForm onClose={() => setNewStudent(false)} />}
       {toastMsg && <div className="toast glass" role="status"><CircleCheck size={18} className="pos" /> {toastMsg}</div>}
     </div>
   )

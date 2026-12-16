@@ -1,3 +1,5 @@
+export type GlassStyle = 'frost' | 'milk' | 'prism' | 'clear'
+
 export type Role = 'director' | 'teacher' | 'parent'
 
 export type Page =
@@ -15,7 +17,12 @@ export type Page =
 export interface Settings {
   schoolName: string
   userName: string
-  theme: 'dark' | 'light'
+  theme: 'dark' | 'light' | 'system'
+  glass: GlassStyle
+  palette: string
+  /** Foydalanuvchi tanlagan asosiy rang (palitradan ustun) */
+  accent?: string
+  layout: 'top' | 'side'
   sidebarCollapsed: boolean
   role: Role
   /** Ota-ona rejimida ko'rsatiladigan farzand */

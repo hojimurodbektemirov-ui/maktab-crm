@@ -23,6 +23,12 @@ Jonli sayt: https://hojimurodbektemirov-ui.github.io/maktab-crm/ (har bir `main`
 
 **Maxfiylik:** prototipda barcha ma'lumotlar faqat brauzeringizda (localStorage) saqlanadi va hech qayerga yuborilmaydi. Demo maktabdagi ismlar to'qima. Telegram, SMS va to'lov tizimlari hozircha faqat namoyish uchun.
 
+## Ko'rinish
+
+- Yuqori menyu (suyuq "pill" animatsiyasi bilan), chap tomonda tezkor amallar paneli, har sahifa sarlavhasida jonli ko'rsatkichlar.
+- **Ctrl+K** yoki **/** — tezkor qidiruv: bo'limlar, o'quvchilar (karta ochiladi), arizalar.
+- Sozlamalar → Ko'rinish: mavzu (kunduzgi / tungi / tizim), shisha turi (Ayoz, Sut, Prizma, Tiniq · Okean), palitra (Zafar standart + 6 ta), istalgan asosiy rang, menyu joylashuvi (tepada / chapda). Hammasi jonli o'zgaradi va shu qurilmada saqlanadi.
+
 ## Ishga tushirish
 
 ```bash
