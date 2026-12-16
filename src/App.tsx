@@ -198,7 +198,7 @@ function Shell() {
       <header className="topnav glass">
         <div className="brand">
           <div className="brand-logo"><GraduationCap size={22} /></div>
-          <div className="hide-md"><b>MaktabOS</b><small className="ellipsis faint">{s.schoolName}</small></div>
+          <div className="brand-text"><b>MaktabOS</b><small className="ellipsis faint">{s.schoolName}</small></div>
         </div>
         <div className="crumb"><span className="faint">{s.schoolName.split(' ')[0]}</span><span className="faint">›</span><b>{current.label}</b></div>
         <button className="search-field" onClick={() => setCmdk(true)}><Search size={16} /><span>O'quvchi, ota-ona, bo'lim qidirish…</span><kbd>Ctrl K</kbd></button>
@@ -206,8 +206,8 @@ function Shell() {
         <nav className="tnav" ref={tnavRef} aria-label="Bo'limlar">
           <div className="liquid-pill" style={tpill} />
           {topPages.map((n) => (
-            <button key={n.key} data-key={n.key + s.role} className={page === n.key ? 'active' : ''} onClick={() => go(n.key)} aria-current={page === n.key ? 'page' : undefined}>
-              <n.icon />{n.short ?? n.label}
+            <button key={n.key} data-key={n.key + s.role} className={page === n.key ? 'active' : ''} onClick={() => go(n.key)} title={n.label} aria-current={page === n.key ? 'page' : undefined}>
+              <n.icon /><span className="tl">{n.short ?? n.label}</span>
               {!!badges[n.key] && <span className="badge">{badges[n.key]}</span>}
             </button>
           ))}

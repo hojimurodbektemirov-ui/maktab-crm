@@ -837,3 +837,15 @@ h1, h2, h3, .kpi-value, .brand b, .class-num { font-family: 'Krub', 'Inter', ui-
 .kan-add:hover { color: var(--p); border-color: var(--p); background: var(--accent-soft); }
 .menu-pop.glass { background: color-mix(in srgb, var(--bg-2) 88%, transparent); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%); box-shadow: 0 24px 60px -12px rgba(0,0,0,0.55), inset 0 1px 0 var(--highlight); }
 @media (max-width: 860px) { .main.page-inbox .stat-chips { display: none; } .main.page-inbox .page-head { padding-bottom: 10px; } .inbox { height: calc(100dvh - 120px); } }
+/* Yuqori menyudagi logotip yon panelning yig'ilgan holatidan ta'sirlanmasin */
+.app .topnav .brand, .app.collapsed .topnav .brand { padding: 0; flex: none; align-self: center; }
+.topnav .brand-logo { flex: none; }
+.topnav > * { flex-shrink: 0; }
+.topnav .tnav, .topnav .crumb { flex-shrink: 1; }
+@media (max-width: 1640px) { .app.layout-top .topnav .brand-text { display: none; } }
+@media (max-width: 1440px) and (min-width: 861px) {
+  .app.layout-top .tnav button { padding: 0 11px; }
+  .app.layout-top .tnav button:not(.active) .tl { display: none; }
+}
+.tnav { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent); }
+@media (max-width: 1600px) { .app.layout-top .me-btn .hide-md { display: none !important; } .app.layout-top .me-btn { padding: 3px; } }
