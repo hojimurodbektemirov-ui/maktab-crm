@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle, BookOpenCheck, CalendarDays, Check, ChevronLeft, CircleCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Menu, Monitor, Moon,
+  AlertTriangle, BookOpenCheck, CalendarDays, Check, ChevronLeft, CircleCheck, ClipboardCheck, GraduationCap, LayoutDashboard, Menu, MessagesSquare, Monitor, Moon, Plus,
   Palette, School, Search, Settings as Cog, Smartphone, Sun, UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { StoreProvider, useStore } from './store'
@@ -16,8 +16,9 @@ import { Grades } from './pages/Grades'
 import { Payments } from './pages/Payments'
 import { ParentApp } from './pages/ParentApp'
 import { Settings } from './pages/Settings'
+import { Inbox } from './pages/Inbox'
 import { attKey, balance, findRisks, MONTHS, pct, today } from './utils'
-import { resolveTheme } from './appearance'
+import { PALETTES, resolveTheme } from './appearance'
 import { CommandPalette } from './components/CommandPalette'
 import { StudentCard, StudentForm } from './components/StudentCard'
 
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
   { section: 'Asosiy', key: 'dashboard', label: 'Boshqaruv paneli', short: 'Panel', icon: LayoutDashboard, sub: 'Maktab holati bir qarashda', roles: ['director'] },
   { key: 'leads', label: 'Qabul', icon: UserPlus, sub: 'Arizalar va qabul voronkasi', roles: ['director'] },
   { key: 'students', label: "O'quvchilar", icon: Users, sub: "Har bir o'quvchining to'liq kartasi", roles: ['director', 'teacher'] },
+  { key: 'inbox', label: 'Murojaatlar', short: 'Murojaat', icon: MessagesSquare, sub: 'Ota-onalar bilan barcha suhbatlar bir joyda', roles: ['director', 'teacher'] },
   { key: 'classes', label: 'Sinflar', icon: School, sub: "Sinflar, rahbarlar va ko'rsatkichlar", roles: ['director', 'teacher'] },
   { section: "O'quv jarayoni", key: 'schedule', label: 'Dars jadvali', short: 'Jadval', icon: CalendarDays, sub: "Haftalik jadval va to'qnashuvlar", roles: ['director', 'teacher'] },
   { key: 'attendance', label: 'Davomat', icon: ClipboardCheck, sub: 'Belgilang, ota-onaga xabar avtomatik ketadi', roles: ['director', 'teacher'] },
@@ -60,14 +62,15 @@ function Shell() {
   const [page, setPage] = useState<Page>(allowed(initial) ? initial : HOME[s.role])
   const [mobileOpen, setMobileOpen] = useState(false)
   const [cmdk, setCmdk] = useState(false)
-  const [menu, setMenu] = useState(false)
+  const [menu, setMenu] = useState<'me' | 'theme' | null>(null)
   const [card, setCard] = useState<Student | null>(null)
   const [newStudent, setNewStudent] = useState(false)
   const navRef = useRef<HTMLElement>(null)
   const tnavRef = useRef<HTMLElement>(null)
   const pill = useLiquidPill(navRef, page + s.role)
   const tpill = useLiquidPill(tnavRef, page + s.role, 'x')
-  const top = s.layout !== 'side'
+  const top = s.layout === 'top' || !s.layout
+  const dock = s.layout === 'dock'
   const dark = resolveTheme(s) === 'dark'
 
   useEffect(() => {
@@ -95,7 +98,7 @@ function Shell() {
 
   useEffect(() => {
     if (!menu) return
-    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.me-wrap')) setMenu(false) }
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.me-wrap')) setMenu(null) }
     window.addEventListener('mousedown', close)
     return () => window.removeEventListener('mousedown', close)
   }, [menu])
@@ -104,7 +107,7 @@ function Shell() {
     setPage(p)
     history.replaceState(null, '', `#${p}`)
     setMobileOpen(false)
-    setMenu(false)
+    setMenu(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
   const openStudent = useCallback((st: Student) => setCard(st), [])
@@ -115,7 +118,8 @@ function Shell() {
   const newLeads = data.leads.filter((l) => l.stage === 'new').length
   const debtors = data.students.filter((st) => balance(st, data) < 0).length
   const risks = new Set(findRisks(data).map((r) => r.studentId)).size
-  const badges: Partial<Record<Page, number>> = { leads: newLeads, payments: debtors, students: risks }
+  const unread = data.conversations.reduce((a, c) => a + c.unread, 0)
+  const badges: Partial<Record<Page, number>> = { leads: newLeads, payments: debtors, students: risks, inbox: unread }
   const current = nav.find((n) => n.key === page) ?? nav[0]
   const who = s.role === 'teacher' ? data.teachers.find((t) => t.id === s.teacherId)?.name : s.role === 'parent' ? (() => { const st = data.students.find((x) => x.id === s.parentStudentId); return st?.parentName })() : s.userName
   const name = who || ROLE_LABEL[s.role]
@@ -136,7 +140,7 @@ function Shell() {
 
   const title = page === 'dashboard' ? <>{greeting()},<br />{s.userName || 'direktor'}</> : current.label
   const sub = page === 'dashboard' ? `${s.schoolName} · ${todayLong()}` : current.sub
-  const topPages = nav.filter((n) => n.key !== 'settings' && (n.key !== 'parent' || s.role === 'parent'))
+  const topPages = nav.filter((n) => n.key !== 'settings' && n.key !== 'classes' && (n.key !== 'parent' || s.role === 'parent'))
 
   const rail: { icon: LucideIcon; label: string; run: () => void; show: boolean }[] = [
     { icon: Search, label: 'Qidirish  (Ctrl+K)', run: () => setCmdk(true), show: true },
@@ -149,7 +153,7 @@ function Shell() {
   ]
 
   return (
-    <div className={`app ${top ? 'layout-top' : ''} ${s.sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+    <div className={`app ${top ? 'layout-top' : dock ? 'layout-dock' : 'layout-side'} ${s.sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
       <div className="scene" aria-hidden />
       <div className="aurora"><span /><span /><span /></div>
       <div className="grain" />
@@ -196,6 +200,9 @@ function Shell() {
           <div className="brand-logo"><GraduationCap size={22} /></div>
           <div className="hide-md"><b>MaktabOS</b><small className="ellipsis faint">{s.schoolName}</small></div>
         </div>
+        <div className="crumb"><span className="faint">{s.schoolName.split(' ')[0]}</span><span className="faint">›</span><b>{current.label}</b></div>
+        <button className="search-field" onClick={() => setCmdk(true)}><Search size={16} /><span>O'quvchi, ota-ona, bo'lim qidirish…</span><kbd>Ctrl K</kbd></button>
+        {s.role === 'director' && <button className="round-btn solid plus-btn" onClick={() => setNewStudent(true)} aria-label="Yangi o'quvchi" title="Yangi o'quvchi"><Plus /></button>}
         <nav className="tnav" ref={tnavRef} aria-label="Bo'limlar">
           <div className="liquid-pill" style={tpill} />
           {topPages.map((n) => (
@@ -205,20 +212,46 @@ function Shell() {
             </button>
           ))}
         </nav>
-        <button className="round-btn" onClick={() => setCmdk(true)} aria-label="Qidirish" title="Qidirish (Ctrl+K)"><Search /></button>
-        <button className={`round-btn ${page === 'parent' ? 'on' : ''}`} onClick={() => go('parent')} aria-label="Ota-ona ilovasi" title="Ota-ona ilovasi"><Smartphone />{s.role === 'director' && risks > 0 && <span className="dot" />}</button>
-        <button className="round-btn" onClick={cycleTheme} aria-label={themeLabel} title={`${themeLabel} — almashtirish`}><ThemeIcon /></button>
-        <button className={`round-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} aria-label="Sozlamalar" title="Sozlamalar"><Cog /></button>
+        <button className="round-btn search-round" onClick={() => setCmdk(true)} aria-label="Qidirish" title="Qidirish (Ctrl+K)"><Search /></button>
         <div className="me-wrap" style={{ position: 'relative' }}>
-          <button className="me-btn" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu}>
+          <button className="round-btn gem-btn" onClick={() => setMenu((v) => (v === 'theme' ? null : 'theme'))} aria-label="Mavzu tanlash" title="Mavzu" aria-expanded={menu === 'theme'}><span className="gem" /></button>
+          {menu === 'theme' && (
+            <div className="menu-pop glass theme-pop" role="menu">
+              <div className="small faint" style={{ padding: '4px 6px 8px' }}>Mavzu — butun ilova darhol o'zgaradi</div>
+              <div className="theme-grid">
+                {PALETTES.map((p) => (
+                  <button key={p.key} className={s.palette === p.key && !s.accent ? 'on' : ''} onClick={() => setSettings({ palette: p.key, accent: undefined })}>
+                    <span className="pal-dots"><i style={{ background: p.primary }} /><i style={{ background: p.secondary }} /></span>
+                    <span style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: 'block' }}>{p.label}</b><small className="faint ellipsis" style={{ display: 'block' }}>{p.hint}</small></span>
+                  </button>
+                ))}
+              </div>
+              <div className="theme-modes">
+                {([['light', 'Kunduzgi', Sun], ['dark', 'Tungi', Moon], ['system', 'Tizim', Monitor]] as const).map(([k, l, I]) => (
+                  <button key={k} className={s.theme === k ? 'on' : ''} onClick={() => setSettings({ theme: k })}><I size={14} /> {l}</button>
+                ))}
+              </div>
+              <div className="theme-modes">
+                {([['top', 'Tepada'], ['side', 'Yon panel'], ['dock', 'Dock']] as const).map(([k, l]) => (
+                  <button key={k} className={(s.layout || 'top') === k ? 'on' : ''} onClick={() => setSettings({ layout: k })}>{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <button className={`round-btn ${page === 'inbox' ? 'on' : ''}`} onClick={() => go(s.role === 'parent' ? 'parent' : 'inbox')} aria-label="Murojaatlar" title={`Murojaatlar${unread ? ` — ${unread} ta o'qilmagan` : ''}`}><MessagesSquare />{s.role !== 'parent' && unread > 0 && <span className="dot" />}</button>
+        <button className="round-btn theme-round" onClick={cycleTheme} aria-label={themeLabel} title={`${themeLabel} — almashtirish`}><ThemeIcon /></button>
+        <button className={`round-btn settings-round ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} aria-label="Sozlamalar" title="Sozlamalar"><Cog /></button>
+        <div className="me-wrap" style={{ position: 'relative' }}>
+          <button className="me-btn" onClick={() => setMenu((v) => (v === 'me' ? null : 'me'))} aria-haspopup="menu" aria-expanded={menu === 'me'}>
             <span className="avatar">{name[0]?.toUpperCase()}</span>
             <span className="hide-md" style={{ textAlign: 'left', lineHeight: 1.15 }}><b className="ellipsis" style={{ display: 'block', maxWidth: 120, fontSize: 13 }}>{name}</b><small className="faint">{ROLE_LABEL[s.role]}</small></span>
           </button>
-          {menu && (
+          {menu === 'me' && (
             <div className="menu-pop glass" role="menu">
               <div className="small faint" style={{ padding: '6px 10px' }}>Rolni almashtirish (demo)</div>
               {(['director', 'teacher', 'parent'] as Role[]).map((r) => (
-                <button key={r} role="menuitemradio" aria-checked={s.role === r} className={s.role === r ? 'on' : ''} onClick={() => { setSettings({ role: r }); setMenu(false) }}>
+                <button key={r} role="menuitemradio" aria-checked={s.role === r} className={s.role === r ? 'on' : ''} onClick={() => { setSettings({ role: r }); setMenu(null) }}>
                   {r === 'director' ? <School size={17} /> : r === 'teacher' ? <BookOpenCheck size={17} /> : <Smartphone size={17} />}
                   <span style={{ flex: 1 }}>{ROLE_LABEL[r]}</span>{s.role === r && <Check size={16} />}
                 </button>
@@ -238,7 +271,17 @@ function Shell() {
         ))}
       </div>
 
-      <main className="main">
+      <nav className="dock glass" aria-label="Dock">
+        {nav.map((n) => (
+          <button key={n.key} className={`dock-item ${page === n.key ? 'active' : ''}`} onClick={() => go(n.key)} aria-label={n.label} aria-current={page === n.key ? 'page' : undefined}>
+            <n.icon />
+            {!!badges[n.key] && <span className="dock-badge">{badges[n.key]}</span>}
+            <span className="dock-tip">{n.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <main className={`main page-${page}`}>
         <header className="page-head" key={'h' + page + s.role}>
           <button className="icon-btn menu-btn" onClick={() => setMobileOpen(true)} aria-label="Menyu"><Menu /></button>
           <div className="page-title">
@@ -266,6 +309,7 @@ function Shell() {
           {page === 'attendance' && <Attendance />}
           {page === 'grades' && <Grades />}
           {page === 'payments' && <Payments />}
+          {page === 'inbox' && <Inbox />}
           {page === 'parent' && <ParentApp />}
           {page === 'settings' && <Settings />}
         </div>

@@ -11,6 +11,7 @@ export type Page =
   | 'attendance'
   | 'grades'
   | 'payments'
+  | 'inbox'
   | 'parent'
   | 'settings'
 
@@ -22,7 +23,7 @@ export interface Settings {
   palette: string
   /** Foydalanuvchi tanlagan asosiy rang (palitradan ustun) */
   accent?: string
-  layout: 'top' | 'side'
+  layout: 'top' | 'side' | 'dock'
   sidebarCollapsed: boolean
   role: Role
   /** Ota-ona rejimida ko'rsatiladigan farzand */
@@ -127,6 +128,27 @@ export interface Message {
   text: string
 }
 
+export type ChatFrom = 'parent' | 'school' | 'note'
+export interface ChatMsg {
+  id: string
+  from: ChatFrom
+  text: string
+  date: string
+  time: string
+  /** AI tomonidan tayyorlangan javob */
+  ai?: boolean
+}
+export type ConvStatus = 'open' | 'pending' | 'resolved'
+export type Channel = 'Telegram' | 'Ilova' | 'Qo\'ng\'iroq'
+export interface Conversation {
+  id: string
+  studentId: string
+  channel: Channel
+  status: ConvStatus
+  unread: number
+  messages: ChatMsg[]
+}
+
 export interface AppData {
   settings: Settings
   teachers: Teacher[]
@@ -140,4 +162,5 @@ export interface AppData {
   grades: Grade[]
   payments: Payment[]
   messages: Message[]
+  conversations: Conversation[]
 }

@@ -200,3 +200,72 @@ export function Sparkline({ values, color, width = 120, height = 36 }: { values:
     </svg>
   )
 }
+
+/** Qabul voronkasi — bosqichlar orasida oqib turuvchi lenta */
+export function FlowFunnel({ stages }: { stages: { label: string; count: number; color: string }[] }) {
+  const W = 600, H = 170, n = stages.length
+  const max = Math.max(1, ...stages.map((s) => s.count))
+  const col = W / n
+  const half = (c: number) => Math.max(6, (c / max) * (H / 2 - 10))
+  const mid = H / 2
+  const pts = stages.map((s, i) => ({ x0: i * col + col * 0.18, x1: (i + 1) * col - col * 0.18, h: half(s.count) }))
+  const edge = (sign: 1 | -1) => {
+    let d = ''
+    pts.forEach((p, i) => {
+      const y = mid - sign * p.h
+      if (i === 0) d += `M0 ${y} L${p.x1} ${y}`
+      else {
+        const prev = pts[i - 1]
+        const py = mid - sign * prev.h
+        const cx = (prev.x1 + p.x0) / 2
+        d += ` C${cx} ${py} ${cx} ${y} ${p.x0} ${y} L${i === n - 1 ? W : p.x1} ${y}`
+      }
+    })
+    return d
+  }
+  const top = edge(1)
+  // pastki chiziqni teskari yo'nalishda chizish uchun qayta quramiz
+  const bpts: string[] = []
+  pts.slice().reverse().forEach((p, ri) => {
+    const i = n - 1 - ri
+    const y = mid + p.h
+    if (ri === 0) bpts.push(`L${W} ${y} L${p.x0} ${y}`)
+    else {
+      const next = pts[i + 1]
+      const ny = mid + next.h
+      const cx = (p.x1 + next.x0) / 2
+      bpts.push(`C${cx} ${ny} ${cx} ${y} ${p.x1} ${y} L${i === 0 ? 0 : p.x0} ${y}`)
+    }
+  })
+  const area = `${top} ${bpts.join(' ')} Z`
+  return (
+    <div className="flow-funnel">
+      <div className="flow-cols" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+        {stages.map((s, i) => (
+          <div key={s.label}>
+            <span className="small faint">{s.label}</span>
+            <b>{s.count}</b>
+            <span className="small" style={{ color: s.color }}>{i === 0 ? 'jami arizalar' : `${stages[i - 1].count ? Math.round((s.count / stages[i - 1].count) * 100) : 0}% o'tdi`}</span>
+          </div>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="flow-svg" aria-hidden>
+        <defs>
+          <linearGradient id="flowG" x1="0" x2="1">
+            <stop offset="0" stopColor="var(--p)" stopOpacity="0.85" />
+            <stop offset="1" stopColor="var(--p)" stopOpacity="0.45" />
+          </linearGradient>
+          <linearGradient id="flowShine" x1="0" x2="1" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0.28" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="-600 0" to="600 0" dur="3.2s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
+        {stages.map((_, i) => i > 0 && <line key={i} x1={i * col} x2={i * col} y1="0" y2={H} stroke="var(--border)" />)}
+        <path d={area} fill="url(#flowG)" className="flow-area" />
+        <path d={area} fill="url(#flowShine)" style={{ mixBlendMode: 'overlay' }} />
+      </svg>
+    </div>
+  )
+}

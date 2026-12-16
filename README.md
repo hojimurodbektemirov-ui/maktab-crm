@@ -29,6 +29,13 @@ Jonli sayt: https://hojimurodbektemirov-ui.github.io/maktab-crm/ (har bir `main`
 - **Ctrl+K** yoki **/** — tezkor qidiruv: bo'limlar, o'quvchilar (karta ochiladi), arizalar.
 - Sozlamalar → Ko'rinish: mavzu (kunduzgi / tungi / tizim), shisha turi (Ayoz, Sut, Prizma, Tiniq · Okean), palitra (Zafar standart + 6 ta), istalgan asosiy rang, menyu joylashuvi (tepada / chapda). Hammasi jonli o'zgaradi va shu qurilmada saqlanadi.
 
+## Yangi bo'limlar va imkoniyatlar
+
+- **Murojaatlar** — ota-onalar bilan Telegram, ilova va qo'ng'iroq orqali kelgan barcha suhbatlar bir joyda. Holatlar (ochiq / kutilmoqda / hal qilindi), kutish vaqti, ichki eslatmalar, tezkor javoblar, **AI javob taklifi** va yonida o'quvchining CRM kartasi (davomat, baho, balans).
+- **Moslashuvchi menyu** — tepada, yon panel (yig'iladi) yoki suzuvchi dock. 10 ta mavzu tanlagichi tepadagi rangli tugmada.
+- **Panel** — "AI'dan so'rang" qatori, qabul oqimi grafigi, oylik to'lov rejasi va oy davomat kalendari.
+- **Qabul kanbani** — issiq / iliq / sovuq teglar, har kartada bosqich progressi, ustun ehtimoli.
+
 ## Ishga tushirish
 
 ```bash

@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowRight, ClipboardCheck, Sparkles, UserPlus, Users, Wallet } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, ArrowRight, ArrowUp, ClipboardCheck, Sparkles, Target, Users, Wallet } from 'lucide-react'
 import { useStore } from '../store'
-import type { Page, Student } from '../types'
+import type { AppData, Page, Student } from '../types'
 import {
   attendanceStats, attKey, balance, charged, currentMonth, findRisks, fmt, fullName, monthLabel, monthRange, pct, schoolDays, SLOTS, today, weekday,
 } from '../utils'
-import { BarChart } from '../components/Charts'
+import { BarChart, FlowFunnel } from '../components/Charts'
 import { Progress, useCountUp } from '../components/ui'
 import { Avatar, StudentCard } from '../components/StudentCard'
 import { STAGES } from './Leads'
@@ -86,10 +86,15 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
         </div>
       </div>
 
-      <div className="card glass" style={{ display: 'flex', gap: 14, alignItems: 'center', background: 'linear-gradient(135deg, color-mix(in srgb, var(--p) 20%, transparent), color-mix(in srgb, var(--s) 8%, transparent)), var(--glass)' }}>
-        <span className="kpi-icon" style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)', flex: 'none' }}><Sparkles size={18} /></span>
-        <div className="grow"><b>AI yordamchi</b><div className="muted">{insight}</div></div>
-        {risks.length > 0 && <button className="btn sm hide-sm" onClick={() => go('students')}>Ko'rish</button>}
+      <AskAI data={data} insight={insight} go={go} />
+
+      <div className="grid cols-2-eq flow-row">
+        <div className="card glass">
+          <div className="card-head"><div><h3>Qabul oqimi</h3><div className="sub">Arizadan shartnomagacha · {newLeads} ta yangi ariza</div></div><button className="btn sm" onClick={() => go('leads')}>Kanban <ArrowRight /></button></div>
+          <FlowFunnel stages={funnel.map((f) => ({ label: f.label, count: f.count, color: f.color }))} />
+          <div className="small faint" style={{ marginTop: 8 }}>Konversiya: {pct(funnel.at(-1)!.count, funnel[0].count)}% ariza shartnomagacha yetadi</div>
+        </div>
+        <GoalCard data={data} income={monthIncome} expected={monthExpected} />
       </div>
 
       <div className="grid cols-2">
@@ -119,20 +124,7 @@ export function Dashboard({ go }: { go: (p: Page) => void }) {
         </div>
       </div>
 
-      <div className="grid cols-3">
-        <div className="card glass">
-          <div className="card-head"><div><h3>Qabul voronkasi</h3><div className="sub">{newLeads} ta yangi ariza</div></div><button className="icon-btn" onClick={() => go('leads')} aria-label="Qabul"><UserPlus /></button></div>
-          <div className="stack" style={{ gap: 8 }}>
-            {funnel.map((f) => (
-              <div key={f.key} className="funnel-row">
-                <span className="muted">{f.label}</span>
-                <div className="funnel-bar" style={{ width: `${Math.max(4, pct(f.count, funnel[0].count))}%`, background: f.color, opacity: 0.85 }} />
-                <b className="mono" style={{ textAlign: 'right' }}>{f.count}</b>
-              </div>
-            ))}
-            <div className="small faint">Konversiya: {pct(funnel.at(-1)!.count, funnel[0].count)}% ariza shartnomagacha yetadi</div>
-          </div>
-        </div>
+      <div className="grid cols-2-eq">
         <div className="card glass">
           <div className="card-head"><div><h3>Hozir darsda</h3><div className="sub">{nowSlot > 0 ? `${nowSlot}-soat, ${SLOTS[nowSlot]}` : 'Darslar boshlanmagan'}</div></div><span className="chip accent">{todayLessons.length} dars bugun</span></div>
           <div className="list">
@@ -171,4 +163,112 @@ function prevMonth(m: string) {
   mm--
   if (mm === 0) { mm = 12; y-- }
   return `${y}-${String(mm).padStart(2, '0')}`
+}
+
+const SUGGEST = ['Kim xavf ostida?', 'Bu oy reja qanday?', 'Bugungi davomat?', 'Eng ko\'p qarzdorlar', 'Qabul qanday ketyapti?']
+
+/** "AI'dan so'rang" qatori — prototipda ma'lumotlardan qoidalar asosida javob */
+function answer(q: string, data: AppData, insight: string): { text: string; page?: Page } {
+  const t = q.toLowerCase()
+  const cm = currentMonth()
+  if (/xavf|risk|signal/.test(t)) return { text: insight, page: 'students' }
+  if (/davomat|kelmadi|kelgan/.test(t)) {
+    const d = today()
+    const m = data.students.filter((s) => data.attendance[attKey(d, s.id)])
+    const ab = m.filter((s) => data.attendance[attKey(d, s.id)] === 'absent')
+    return { text: m.length ? `Bugun ${m.length} o'quvchi belgilangan, ${ab.length} tasi kelmagan (${pct(m.length - ab.length, m.length)}% davomat). ${ab.slice(0, 3).map(fullName).join(', ')}${ab.length > 3 ? ' va boshqalar' : ''} — ota-onalariga xabar yuborilgan.` : 'Bugun hali davomat belgilanmagan. Davomat bo\'limidan bir bosishda belgilash mumkin.', page: 'attendance' }
+  }
+  if (/qarz|to'lov|tolov/.test(t)) {
+    const top = data.students.map((s) => ({ s, b: balance(s, data) })).filter((x) => x.b < 0).sort((a, b) => a.b - b.b).slice(0, 3)
+    return { text: top.length ? `Eng katta qarzdorlar: ${top.map((x) => `${fullName(x.s)} (${fmt(-x.b, { compact: true })})`).join(', ')}. "Hammaga eslatma" tugmasi bilan Telegram orqali eslatish mumkin.` : 'Qarzdor o\'quvchi yo\'q 🎉', page: 'payments' }
+  }
+  if (/reja|oy|tushum/.test(t)) {
+    const inc = data.payments.filter((p) => p.date.startsWith(cm)).reduce((a, p) => a + p.amount, 0)
+    const exp = data.students.reduce((a, s) => a + monthlyDueSafe(s), 0)
+    return { text: `${monthLabel(cm)} rejasi: ${fmt(inc, { compact: true })} tushdi, ${fmt(exp, { compact: true })} kutilmoqda (${pct(inc, exp)}%). Oy oxirigacha ${fmt(Math.max(0, exp - inc), { compact: true })} yig'ish kerak.`, page: 'payments' }
+  }
+  if (/qabul|ariza|lead/.test(t)) {
+    const nw = data.leads.filter((l) => l.stage === 'new').length
+    const ct = data.leads.filter((l) => l.stage === 'contract').length
+    return { text: `${data.leads.length} ta arizadan ${ct} tasi shartnomaga yetgan, ${nw} ta yangi ariza javob kutmoqda. Eng samarali kanal — tavsiya orqali kelganlar.`, page: 'leads' }
+  }
+  return { text: 'Hozircha xavf signallari, davomat, to\'lovlar, oylik reja va qabul bo\'yicha javob bera olaman. Masalan: "Bugungi davomat?"' }
+}
+const monthlyDueSafe = (s: Student) => Math.round((s.monthlyFee * (1 - s.discount / 100)) / 1000) * 1000
+
+function AskAI({ data, insight, go }: { data: AppData; insight: string; go: (p: Page) => void }) {
+  const [q, setQ] = useState('')
+  const [ans, setAns] = useState<{ q: string; text: string; page?: Page } | null>({ q: '', text: insight, page: 'students' })
+  const [shown, setShown] = useState(insight.length)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearInterval(timer.current), [])
+  const ask = (text: string) => {
+    if (!text.trim()) return
+    const a = answer(text, data, insight)
+    setAns({ q: text, ...a }); setShown(0); setQ('')
+    clearInterval(timer.current)
+    timer.current = window.setInterval(() => setShown((v) => { if (v >= a.text.length) { clearInterval(timer.current); return v } return v + 3 }), 16)
+  }
+  return (
+    <div className="card glass ask-ai">
+      <form className="ask-row" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
+        <span className="ask-ic"><Sparkles size={17} /></span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="AI'dan so'rang: “bu oy kim qarzdor?”" aria-label="AI'dan so'rash" />
+        <button className="round-btn solid" type="submit" aria-label="So'rash" disabled={!q.trim()}><ArrowUp /></button>
+      </form>
+      <div className="ask-chips">{SUGGEST.map((x) => <button key={x} className="quick" onClick={() => ask(x)}>{x}</button>)}</div>
+      {ans && (
+        <div className="ask-answer" key={ans.q}>
+          {ans.q && <div className="small faint">“{ans.q}”</div>}
+          <div>{ans.text.slice(0, shown)}{shown < ans.text.length && <span className="caret" />}</div>
+          {ans.page && shown >= ans.text.length && <button className="btn sm" onClick={() => go(ans.page!)}>Ochish <ArrowRight /></button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Oylik to'lov rejasi + oy davomat kalendari */
+function GoalCard({ data, income, expected }: { data: AppData; income: number; expected: number }) {
+  const now = new Date()
+  const y = now.getFullYear(), m = now.getMonth()
+  const dim = new Date(y, m + 1, 0).getDate()
+  const day = now.getDate()
+  const expToday = Math.round((expected * day) / dim)
+  const p = pct(income, expected)
+  const pToday = pct(expToday, expected)
+  const first = (new Date(y, m, 1).getDay() + 6) % 7
+  const cells = Array.from({ length: first + dim }, (_, i) => (i < first ? null : i - first + 1))
+  const rate = (d: number) => {
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    let mk = 0, pr = 0
+    for (const s of data.students) { const st = data.attendance[attKey(iso, s.id)]; if (st) { mk++; if (st !== 'absent') pr++ } }
+    return mk ? pr / mk : null
+  }
+  return (
+    <div className="card glass goal-card">
+      <div className="card-head"><div><h3>{monthLabel(currentMonth())} rejasi</h3><div className="sub">Kontrakt tushumi, {day}-sanagacha</div></div><span className="kpi-icon" style={{ background: 'var(--accent-soft)', color: 'var(--p)' }}><Target size={18} /></span></div>
+      <div className="goal-body">
+        <div className="grow">
+          <div className="goal-num">{fmt(income, { compact: true })}</div>
+          <div className="small muted">Rejaning {p}% · oy tugashiga {dim - day} kun</div>
+          <div className="goal-track">
+            <div className="goal-fill" style={{ width: `${Math.min(100, p)}%` }} />
+            <i className="goal-mark" style={{ left: `${Math.min(100, pToday)}%` }} />
+          </div>
+          <div className="row small faint" style={{ justifyContent: 'space-between' }}><span>Bugungacha kutilgan: {fmt(expToday, { compact: true })}</span><span>Reja: {fmt(expected, { compact: true })}</span></div>
+          <div className={`chip ${income >= expToday ? 'green' : 'amber'}`} style={{ marginTop: 10 }}>{income >= expToday ? 'Rejadan oldinda' : `Rejadan ${fmt(expToday - income, { compact: true })} orqada`}</div>
+        </div>
+        <div className="mini-cal" aria-label="Oy bo'yicha davomat">
+          {['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map((d) => <span key={d} className="mc-h">{d}</span>)}
+          {cells.map((d, i) => {
+            if (!d) return <span key={i} />
+            const r = d <= day ? rate(d) : null
+            return <span key={i} className={`mc ${d === day ? 'today' : ''} ${d > day ? 'future' : ''}`} title={r === null ? undefined : `${Math.round(r * 100)}% davomat`}
+              style={r === null ? undefined : { background: `color-mix(in srgb, var(--p) ${Math.round(25 + (r - 0.85) / 0.15 * 65)}%, transparent)` }}>{d}</span>
+          })}
+        </div>
+      </div>
+    </div>
+  )
 }

@@ -15,6 +15,17 @@ export const STAGES: { key: LeadStage; label: string; color: string }[] = [
   { key: 'lost', label: 'Rad etildi', color: '#64748b' },
 ]
 const SOURCES: LeadSource[] = ['Instagram', 'Telegram', 'Tavsiya', 'Sayt', 'Banner']
+const CHANCE: Record<LeadStage, number> = { new: 10, meeting: 35, test: 60, contract: 100, lost: 0 }
+
+/** Arizaning "harorati": bosqich va yangiligiga qarab */
+function temp(l: Lead): { label: string; color: string } {
+  const age = (Date.now() - new Date(l.createdAt).getTime()) / 86400000
+  if (l.stage === 'contract') return { label: 'Yopildi', color: 'var(--green)' }
+  if (l.stage === 'lost') return { label: 'Sovuq', color: '#64748b' }
+  if (l.stage === 'test' || age < 4) return { label: 'Issiq', color: 'var(--red)' }
+  if (age < 14) return { label: 'Iliq', color: 'var(--amber)' }
+  return { label: 'Sovuq', color: '#38bdf8' }
+}
 
 export function Leads() {
   const { data, update, toast } = useStore()
@@ -55,12 +66,15 @@ export function Leads() {
               onDragOver={(e) => { e.preventDefault(); setOver(st.key) }}
               onDragLeave={() => setOver(null)}
               onDrop={() => { if (drag) move(drag, st.key); setDrag(null); setOver(null) }}>
-              <div className="kan-head"><span><i style={{ background: st.color, boxShadow: `0 0 8px ${st.color}` }} />{st.label}</span><span className="chip accent">{items.length}</span></div>
+              <div className="kan-line" style={{ background: st.color, boxShadow: `0 0 12px ${st.color}` }} />
+              <div className="kan-head"><span>{st.label}</span><span className="kan-count">{items.length}</span></div>
+              <div className="small faint" style={{ marginTop: -6 }}>{st.key === 'lost' ? 'Yopilgan' : `${CHANCE[st.key]}% ehtimol`}</div>
               {items.map((l) => (
                 <div key={l.id} className="lead-card" draggable onDragStart={() => setDrag(l.id)} onDragEnd={() => setDrag(null)} onClick={() => setEdit(l)} style={{ opacity: drag === l.id ? 0.5 : 1 }}>
-                  <div className="row" style={{ justifyContent: 'space-between' }}><b className="ellipsis">{l.childName}</b><span className="chip accent">{l.grade}-sinf</span></div>
-                  <div className="small muted">{l.parentName}</div>
-                  <div className="row small faint" style={{ justifyContent: 'space-between' }}><span>{l.source}</span><span>{dateLabel(l.createdAt)}</span></div>
+                  <div className="row small" style={{ justifyContent: 'space-between' }}><span className="temp" style={{ color: temp(l).color }}><i style={{ background: temp(l).color }} />{temp(l).label}</span><span className="faint">{dateLabel(l.createdAt)}</span></div>
+                  <b className="ellipsis">{l.childName} <span className="faint small">· {l.grade}-sinf</span></b>
+                  <div className="small muted">{l.parentName} · {l.source}</div>
+                  <div className="lead-prog"><i style={{ width: `${CHANCE[st.key]}%`, background: st.color }} /></div>
                   {l.nextStep && <div className="small" style={{ color: st.color }}>→ {l.nextStep}</div>}
                   {st.key !== 'contract' && st.key !== 'lost' && (
                     <button className="btn sm" onClick={(e) => { e.stopPropagation(); move(l.id, STAGES[STAGES.findIndex((x) => x.key === st.key) + 1].key) }}>
@@ -69,6 +83,7 @@ export function Leads() {
                   )}
                 </div>
               ))}
+              {st.key !== 'lost' && <button className="kan-add" onClick={() => setEdit({ id: uid(), childName: '', parentName: '', phone: '+998 ', grade: 1, source: 'Instagram', stage: st.key, createdAt: today() })}><Plus size={14} /> Ariza qo'shish</button>}
             </div>
           )
         })}

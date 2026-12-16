@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, Monitor, Moon, PanelLeft, PanelTop, Plus, RotateCcw, Sun, Trash2, Upload } from 'lucide-react'
+import { Dock, Download, Monitor, Moon, PanelLeft, PanelTop, Plus, RotateCcw, Sun, Trash2, Upload } from 'lucide-react'
 import { GLASSES, PALETTES, paletteOf } from '../appearance'
 import { useStore } from '../store'
 import type { AppData, Role } from '../types'
@@ -71,10 +71,11 @@ export function Settings() {
               </div>
             </div>
             <div className="appear-row">
-              <div><b>Menyu joylashuvi</b><span>Tepada (yangi) yoki chap panelda</span></div>
+              <div><b>Menyu joylashuvi</b><span>Tepada, yon panel (yig'iladi) yoki suzuvchi dock</span></div>
               <div className="opt-grid">
-                <button className={`pal-opt ${s.layout !== 'side' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'top' })}><PanelTop size={16} style={{ marginLeft: 4 }} /> Tepada</button>
-                <button className={`pal-opt ${s.layout === 'side' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'side' })}><PanelLeft size={16} style={{ marginLeft: 4 }} /> Chapda</button>
+                <button className={`pal-opt ${s.layout === 'top' || !s.layout ? 'on' : ''}`} onClick={() => setSettings({ layout: 'top' })}><PanelTop size={16} style={{ marginLeft: 4 }} /> Tepada</button>
+                <button className={`pal-opt ${s.layout === 'side' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'side' })}><PanelLeft size={16} style={{ marginLeft: 4 }} /> Yon panel</button>
+                <button className={`pal-opt ${s.layout === 'dock' ? 'on' : ''}`} onClick={() => setSettings({ layout: 'dock' })}><Dock size={16} style={{ marginLeft: 4 }} /> Suzuvchi dock</button>
               </div>
             </div>
           </div>

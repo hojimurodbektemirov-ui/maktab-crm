@@ -1,3 +1,4 @@
+import { makeConversations } from './inbox'
 import type { AppData, AttStatus, Grade, Lead, LeadSource, LeadStage, Lesson, Message, PayMethod, Payment, SchoolClass, Settings, Student, Subject, Teacher } from './types'
 import { attKey, currentMonth, monthRange, monthlyDue, schoolDays, toISO, today, weekday } from './utils'
 
@@ -39,6 +40,7 @@ export function emptyData(): AppData {
     grades: [],
     payments: [],
     messages: [],
+    conversations: [],
   }
 }
 
@@ -248,5 +250,5 @@ export function demoData(): AppData {
     messages.push({ id: 'msg-2', date: y, time: '18:00', studentId: first.id, kind: 'daily', text: `📚 ${first.firstName}ning kuni\n\nDavomat: keldi ✅\n${g.length ? `Baholar: ${g.map((x) => `${subjects.find((z) => z.id === x.subjectId)?.name} ${x.value}`).join(', ')}` : 'Bugun baho olmadi'}\nUy vazifasi: Matematika, 45-mashq` })
   }
 
-  return { settings: { ...settings, parentStudentId: students[0]?.id, teacherId: 'tch-6' }, teachers, subjects, classes, students, leads, lessons, attendance, grades, payments, messages }
+  return { settings: { ...settings, parentStudentId: students[0]?.id, teacherId: 'tch-6' }, teachers, subjects, classes, students, leads, lessons, attendance, grades, payments, messages, conversations: makeConversations(students) }
 }

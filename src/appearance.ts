@@ -1,16 +1,19 @@
 import type { GlassStyle, Settings } from './types'
 
-export interface Palette { key: string; label: string; primary: string; secondary: string }
+export interface Palette { key: string; label: string; hint: string; primary: string; secondary: string }
 
 /** Zafar — maktab brendi (standart). Qolganlari maktab o'zi tanlashi uchun */
 export const PALETTES: Palette[] = [
-  { key: 'zafar', label: 'Zafar', primary: '#2eb43f', secondary: '#f6cb16' },
-  { key: 'lagoon', label: 'Laguna', primary: '#14b8a6', secondary: '#38bdf8' },
-  { key: 'reef', label: 'Marjon', primary: '#2dd4bf', secondary: '#fb7185' },
-  { key: 'harbor', label: 'Bandargoh', primary: '#3b82f6', secondary: '#22d3ee' },
-  { key: 'ember', label: 'Olov', primary: '#f97316', secondary: '#facc15' },
-  { key: 'fern', label: 'Qirqquloq', primary: '#84cc16', secondary: '#2dd4bf' },
-  { key: 'plum', label: 'Olxo\'ri', primary: '#a855f7', secondary: '#f472b6' },
+  { key: 'zafar', label: 'Zafar', hint: 'Yashil · sariq (brend)', primary: '#2eb43f', secondary: '#f6cb16' },
+  { key: 'gold', label: 'Oltin', hint: 'Sariq · yashil', primary: '#eab308', secondary: '#2eb43f' },
+  { key: 'lagoon', label: 'Laguna', hint: 'Firuza · havorang', primary: '#14b8a6', secondary: '#38bdf8' },
+  { key: 'harbor', label: 'Safir', hint: 'Chuqur ko\'k', primary: '#3b82f6', secondary: '#22d3ee' },
+  { key: 'reef', label: 'Marjon', hint: 'Firuza · pushti', primary: '#2dd4bf', secondary: '#fb7185' },
+  { key: 'ruby', label: 'Yoqut', hint: 'Qizil · to\'q sariq', primary: '#f43f5e', secondary: '#fb923c' },
+  { key: 'ember', label: 'Olov', hint: 'To\'q sariq', primary: '#f97316', secondary: '#facc15' },
+  { key: 'plum', label: 'Ametist', hint: 'Binafsha', primary: '#a855f7', secondary: '#f472b6' },
+  { key: 'fern', label: 'Peridot', hint: 'Laym yashil', primary: '#84cc16', secondary: '#2dd4bf' },
+  { key: 'onyx', label: 'Oniks', hint: 'Qora · fil suyagi', primary: '#a8a29e', secondary: '#e7e5e4' },
 ]
 
 export const GLASSES: { key: GlassStyle; label: string; hint: string }[] = [
